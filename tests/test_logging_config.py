@@ -41,3 +41,28 @@ def test_setup_logging_returns_configured_logger():
     assert logger.name == "some_logger"
     assert len(logger.handlers) == 1
     assert isinstance(logger.handlers[0].formatter, JsonFormatter)
+
+
+def test_format_exception_included():
+    logger = logging.getLogger("test_json_formatter_exc")
+    logger.handlers.clear()
+    logger.setLevel(logging.INFO)
+
+    records = []
+
+    class _Capture(logging.Handler):
+        def emit(self, record):
+            records.append(self.format(record))
+
+    handler = _Capture()
+    handler.setFormatter(JsonFormatter())
+    logger.addHandler(handler)
+
+    try:
+        raise ValueError("boom")
+    except ValueError:
+        logger.exception("failure occurred")
+
+    data = json.loads(records[0])
+    assert "exception" in data
+    assert "ValueError: boom" in data["exception"]
